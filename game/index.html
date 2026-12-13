@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANTERNHARBOUR — keep the tension in the green, land the legend · fishing game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #081426; color: #f3e9d2;
+    font-family: Georgia, 'Times New Roman', serif; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #0d1d38, #081426); }
+  button { font-family: inherit; cursor: pointer; }
+  /* ---------- top HUD ---------- */
+  #hud { display: flex; align-items: center; gap: 8px; padding: 5px 12px;
+    background: linear-gradient(180deg, rgba(16,32,58,.97), rgba(10,22,42,.95));
+    border-bottom: 2px solid #b07a2e; box-shadow: 0 4px 18px rgba(0,0,0,.5); z-index: 6; }
+  #hud .brand { font-size: 16.5px; font-weight: 900; letter-spacing: 2.2px; color: #ffca6a;
+    text-shadow: 0 0 14px rgba(255,170,60,.65); white-space: nowrap; line-height: 1; }
+  #hud .brand small { display: block; font-size: 9px; letter-spacing: 1.5px; color: #d9b078; font-weight: 400; margin-top: 2px; }
+  .stat { text-align: center; min-width: 43px; }
+  .stat b { display: block; font-size: 14.5px; color: #fff3e0; line-height: 1.05; }
+  .stat span { font-size: 8.5px; letter-spacing: 1.3px; color: #c9a86a; text-transform: uppercase; }
+  .stat.gold b { color: #ffd75e; } .stat.score b { color: #9fe8c0; } .stat.combo b { color: #ffab7a; }
+  #hud .formula { margin-left: auto; font-size: 9.5px; color: #e8d3ae; background: rgba(0,0,0,.35);
+    border: 1px solid #7a5a28; border-radius: 8px; padding: 5px 10px; white-space: nowrap; }
+  #hud .formula b { color: #9fe8c0; }
+  .hbtn { background: #16294a; color: #ffd9ae; border: 1px solid #9a7434; border-radius: 8px;
+    padding: 5px 7px; font-size: 11.5px; white-space: nowrap; }
+  .hbtn:hover, .hbtn.on { background: #24406e; color: #fff3e0; border-color: #ffca6a; }
+  /* ---------- stage ---------- */
+  #stage { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .side { position: absolute; top: 8px; width: 216px; z-index: 4;
+    background: linear-gradient(180deg, rgba(10,24,46,.88), rgba(8,18,36,.86));
+    border: 1.5px solid #7a5a28; border-radius: 12px; padding: 8px 11px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  #left { left: 8px; } #right { right: 8px; }
+  .side h3 { font-size: 10px; letter-spacing: 2px; color: #d9b078; text-transform: uppercase; margin: 2px 0 5px; }
+  .side .spotname { font-size: 16px; font-weight: 900; color: #ffe9c4; line-height: 1.1; }
+  .side .sub { font-size: 11.5px; color: #cdbb96; line-height: 1.35; }
+  .quest { font-size: 12px; line-height: 1.35; padding: 3px 0; border-top: 1px dashed rgba(200,160,90,.3); }
+  .quest b { color: #ffd75e; } .quest.done { color: #9fe8c0; }
+  .quest .bar { height: 6px; background: rgba(0,0,0,.55); border-radius: 3px; margin-top: 2px; overflow: hidden; }
+  .quest .bar i { display: block; height: 100%; background: linear-gradient(90deg, #2e9e6b, #9fe8c0); }
+  .rival { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; }
+  .rival.you { color: #ffd75e; font-weight: 900; }
+  .rival .rk { color: #c9a86a; width: 18px; }
+  .logline { font-size: 11.5px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---------- bottom tension bar ---------- */
+  #bottom { z-index: 6; padding: 6px 14px 8px;
+    background: linear-gradient(180deg, rgba(10,22,42,.96), rgba(7,16,32,.98));
+    border-top: 2px solid #b07a2e; }
+  #msg { font-size: 14.5px; color: #ffe9c4; text-align: center; min-height: 19px; }
+  #msg b { color: #9fe8c0; }
+  #meterrow { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+  .meterlabel { font-size: 10px; letter-spacing: 1.6px; color: #d9b078; text-transform: uppercase; white-space: nowrap; text-align: right; }
+  .meterlabel b { display: block; font-size: 15px; color: #fff3e0; letter-spacing: 0; }
+  #tensionwrap { flex: 1; }
+  #tensionbar { position: relative; height: 26px; border-radius: 13px; border: 2px solid #9a7434; overflow: hidden;
+    background: linear-gradient(90deg, #274b63 0%, #274b63 18%, #7a6420 18%, #2e9e6b 38%, #37c978 55%, #2e9e6b 72%, #b8860b 84%, #c93a22 96%); }
+  #greenzone { position: absolute; top: 0; bottom: 0; border-left: 2px solid #d8ffe9; border-right: 2px solid #d8ffe9;
+    background: rgba(120,255,180,.16); }
+  #needle { position: absolute; top: -2px; bottom: -2px; width: 5px; margin-left: -2.5px; background: #fff;
+    border-radius: 3px; box-shadow: 0 0 9px #fff, 0 0 3px #000; transition: none; }
+  #tensionbar .zonelabel { position: absolute; top: 4px; font-size: 10px; font-weight: 900; letter-spacing: 1.4px;
+    color: rgba(255,255,255,.92); text-shadow: 0 1px 2px #000; }
+  #progresswrap { width: 230px; }
+  #progressbar { height: 26px; border-radius: 13px; border: 2px solid #9a7434; overflow: hidden; position: relative;
+    background: rgba(0,0,0,.55); }
+  #progressfill { height: 100%; width: 0%; background: linear-gradient(90deg, #1f7a9e, #4fd2ff); }
+  #progressbar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px;
+    font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; letter-spacing: 1px; }
+  #hint { font-size: 11px; color: #cdbb96; text-align: center; margin-top: 4px; }
+  #hint b { color: #ffd9ae; }
+  /* ---------- overlays: shop / map / log / help / catch ---------- */
+  #overlay { position: absolute; inset: 0; z-index: 8; display: none;
+    background: rgba(5,12,26,.72); padding: 12px 18px; overflow: hidden; }
+  #overlay.open { display: block; }
+  .sheet { height: 100%; max-width: 1120px; margin: 0 auto; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(14,30,56,.97), rgba(9,20,40,.97));
+    border: 2px solid #b07a2e; border-radius: 16px; padding: 12px 18px; }
+  .sheet h2 { font-size: 21px; letter-spacing: 2px; color: #ffca6a; text-align: center; }
+  .sheet .sub { text-align: center; font-size: 13px; color: #e8d3ae; margin: 3px 0 10px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cols3 { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 16px; }
+  .panel h3 { font-size: 11px; letter-spacing: 2px; color: #d9b078; text-transform: uppercase; margin-bottom: 6px; }
+  .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+    text-align: left; background: rgba(255,255,255,.045); border: 1.5px solid #5c4a26; border-radius: 10px;
+    padding: 4px 9px; margin-bottom: 4px; color: #f3e9d2; font-size: 12.5px; }
+  .item:hover:not(:disabled) { border-color: #ffca6a; background: rgba(255,200,100,.09); }
+  .item:disabled { opacity: .45; cursor: not-allowed; }
+  .item.equipped { border-color: #37c978; background: rgba(60,220,140,.1); }
+  .item b { color: #ffe9c4; } .item small { display: block; color: #cdbb96; font-size: 11px; }
+  .price { color: #ffd75e; font-weight: 900; white-space: nowrap; }
+  .ledger { font-size: 13.5px; line-height: 1.65; }
+  .ledger b { float: right; color: #ffd75e; }
+  .ledger .total { border-top: 1.5px solid #b07a2e; margin-top: 5px; padding-top: 5px; font-size: 16px; }
+  .bigbtn { background: linear-gradient(180deg, #c9862c, #96600f); color: #fff8ea; border: 2px solid #ffca6a;
+    border-radius: 12px; padding: 10px 22px; font-size: 16px; font-weight: 900; letter-spacing: .6px; }
+  .bigbtn:hover:not(:disabled) { filter: brightness(1.15); }
+  .bigbtn:disabled { filter: grayscale(.7) brightness(.6); cursor: not-allowed; }
+  .spotcard { text-align: left; width: 100%; border-radius: 12px; padding: 6px 11px; margin-bottom: 5px;
+    background: linear-gradient(160deg, rgba(30,58,96,.9), rgba(14,30,56,.9));
+    border: 2px solid #5c4a26; color: #f3e9d2; font-size: 13px; }
+  .spotcard:hover:not(:disabled) { border-color: #ffca6a; }
+  .spotcard.here { border-color: #37c978; }
+  .spotcard:disabled { opacity: .5; cursor: not-allowed; }
+  .spotcard b { font-size: 15.5px; color: #ffe9c4; }
+  .spotcard small { display: block; color: #cdbb96; margin-top: 2px; line-height: 1.35; }
+  table.board { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.board td, table.board th { padding: 4px 6px; border-bottom: 1px dashed rgba(200,160,90,.3); text-align: left; }
+  table.board tr.you td { color: #ffd75e; font-weight: 900; background: rgba(255,200,80,.08); }
+  .speciesgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .spcell { border: 1.5px solid #5c4a26; border-radius: 9px; padding: 5px 8px; font-size: 11.5px; line-height: 1.35;
+    background: rgba(255,255,255,.04); }
+  .spcell.missing { opacity: .42; }
+  .spcell b { font-size: 12.5px; }
+  /* catch card */
+  #catchcard { position: absolute; z-index: 9; left: 50%; top: 46%; transform: translate(-50%,-50%);
+    width: 430px; text-align: center; border-radius: 18px; padding: 14px 20px 16px;
+    background: linear-gradient(180deg, rgba(16,36,64,.97), rgba(9,22,44,.97));
+    border: 2.5px solid #ffca6a; box-shadow: 0 18px 50px rgba(0,0,0,.65), 0 0 34px rgba(255,190,90,.35);
+    display: none; }
+  #catchcard.open { display: block; }
+  #catchcard .tier { font-size: 11px; letter-spacing: 3px; font-weight: 900; }
+  #catchcard h2 { font-size: 30px; color: #fff3e0; line-height: 1.05; margin: 2px 0; }
+  #catchcard .blurb { font-style: italic; color: #cdbb96; font-size: 13px; }
+  #catchcard .nums { display: flex; justify-content: center; gap: 22px; margin: 9px 0 4px; }
+  #catchcard .nums b { display: block; font-size: 21px; color: #ffd75e; }
+  #catchcard .nums span { font-size: 9px; letter-spacing: 1.4px; color: #c9a86a; text-transform: uppercase; }
+  #catchcard .counted { font-size: 13px; color: #9fe8c0; margin-top: 5px; }
+  .helpgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 30px; font-size: 14px; line-height: 1.55; }
+  .helpgrid b { color: #ffd9ae; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app" aria-label="LANTERNHARBOUR, a fishing game: cast from lantern-lit piers, keep the line tension in the green zone to land fish, sell the day's catch at the night market, and out-fish seven named rivals"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
